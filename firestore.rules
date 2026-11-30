@@ -20,8 +20,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /attempts/{attemptId} {
       // Buat/ubah: hanya pemilik berdasarkan label userId di dokumen
+      // + pengecekan pemilik dokumen lama (untuk update) agar user A tidak bisa update doc user B
       allow create, update: if request.auth != null
-        && request.resource.data.userId == request.auth.uid;
+        && request.resource.data.userId == request.auth.uid
+        && (resource.data.userId == request.auth.uid || !resource.data.userId);
 
       // Baca (get & query): hanya dokumen milik sendiri.
       // Query wajib memuat where('userId', '==', <uid sendiri>).
