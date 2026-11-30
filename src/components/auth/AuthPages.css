@@ -403,6 +403,13 @@
   line-height: 1.45;
 }
 
+.auth-trust-note {
+  margin-top: -4px;
+  color: var(--um-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
 .auth-bottom-prompt {
   margin-top: 2px;
   text-align: center;

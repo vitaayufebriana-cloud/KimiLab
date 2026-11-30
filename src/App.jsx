@@ -9,6 +9,7 @@ import DeveloperFooter from './components/intro/DeveloperFooter';
 import {
   getCurrentAuthUser,
   logoutUser,
+  isCurrentUserTeacher,
 } from './utils/authHelper';
 import {
   getActiveOwnerId,
@@ -33,6 +34,34 @@ const replaceHash = (hash) => {
   if (typeof window === 'undefined') return;
   const { pathname, search } = window.location;
   window.history.replaceState('', document.title, `${pathname}${search}${hash}`);
+};
+
+const GURU_UNLOCK_KEY = 'kimilab_guru_panel_unlocked';
+
+/**
+ * Status unlock Panel Guru hanya valid bila:
+ * - flag sessionStorage cocok dengan owner (akun) yang sedang aktif, DAN
+ * - peran guru masih terverifikasi dari identitas tepercaya.
+ */
+const readGuruAccess = () => {
+  if (typeof window === 'undefined') return false;
+  try {
+    const unlockedFor = window.sessionStorage.getItem(GURU_UNLOCK_KEY);
+    return Boolean(
+      unlockedFor && unlockedFor === getActiveOwnerId() && isCurrentUserTeacher()
+    );
+  } catch {
+    return false;
+  }
+};
+
+const clearGuruUnlock = () => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(GURU_UNLOCK_KEY);
+  } catch {
+    /* abaikan — storage bisa diblokir */
+  }
 };
 
 export default function App() {
@@ -70,15 +99,9 @@ export default function App() {
   // Tahap awal saat membuka Modul 5E ('engage' | 'explore' | 'explain' | 'elaborate' | 'evaluate')
   const [target5EStage, setTarget5EStage] = useState('engage');
 
-  // Akses Panel Guru: diingat selama sesi tab browser (sessionStorage)
-  const [guruAccess, setGuruAccess] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return window.sessionStorage.getItem('kimilab_guru_panel_unlocked') === '1';
-    } catch {
-      return false;
-    }
-  });
+  // Akses Panel Guru: diingat selama sesi tab browser (sessionStorage),
+  // tetapi TIDAK pernah dipercaya tanpa memeriksa peran & owner aktif.
+  const [guruAccess, setGuruAccess] = useState(readGuruAccess);
   const [panelGuruModalOpen, setPanelGuruModalOpen] = useState(false);
 
   // Modal penautan data tamu (sekali per akun; lihat lib/ownerScope.js).
@@ -105,6 +128,13 @@ export default function App() {
       const user = e.detail !== undefined ? e.detail : getCurrentAuthUser();
       setAuthUser(user);
       maybeAskGuestLink(user);
+
+      // Akun/peran berubah → unlock panel milik akun sebelumnya dicabut.
+      if (!user || !isCurrentUserTeacher()) {
+        clearGuruUnlock();
+        setGuruAccess(false);
+      }
+
       if (!user) {
         setCurrentView('auth');
         setAuthMode('login');
@@ -166,15 +196,23 @@ export default function App() {
     setGuestLinkOpen(false);
   };
 
-  // Membuka Modal Kode Panel Guru (atau langsung ke panel bila sudah unlock)
-  const handleOpenPanelGuru = useCallback(() => {
-    if (guruAccess) {
+  // Membuka Panel Guru: peran dicek ulang SETIAP kali tombol ditekan,
+  // sehingga status unlock yang tersimpan tidak bisa dipakai akun lain.
+  const handleOpenPanelGuru = () => {
+    if (!isCurrentUserTeacher()) {
+      clearGuruUnlock();
+      setGuruAccess(false);
+      showToast('Akses Panel Guru hanya untuk akun guru yang terverifikasi.');
+      return;
+    }
+    if (readGuruAccess()) {
+      setGuruAccess(true);
       setCurrentView('panel-guru');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       setPanelGuruModalOpen(true);
     }
-  }, [guruAccess]);
+  };
 
   // Sinkronkan hash dashboard (#/dashboard/siswa|guru) sesuai role aktif
   useEffect(() => {
@@ -185,10 +223,15 @@ export default function App() {
     }
   }, [authUser]);
 
-  // Kode Panel Guru benar: unlock untuk sesi tab ini & buka panel
+  // Kode Panel Guru benar: unlock hanya untuk akun guru terverifikasi.
   const handlePanelGuruSuccess = useCallback(() => {
+    if (!isCurrentUserTeacher()) {
+      setPanelGuruModalOpen(false);
+      showToast('Kode diterima, tetapi akun Anda tidak memiliki peran guru terverifikasi.');
+      return;
+    }
     try {
-      window.sessionStorage.setItem('kimilab_guru_panel_unlocked', '1');
+      window.sessionStorage.setItem(GURU_UNLOCK_KEY, getActiveOwnerId());
     } catch {
       /* abaikan — akses tetap terbuka untuk sesi state ini */
     }
@@ -230,6 +273,10 @@ export default function App() {
 
   // Logout Akun -> Kembali ke Halaman Login Utama
   const handleLogout = () => {
+    // Cabut status unlock Panel Guru agar tidak terbawa ke akun berikutnya.
+    clearGuruUnlock();
+    setGuruAccess(false);
+    setPanelGuruModalOpen(false);
     // Keluarkan sesi Firebase juga (jika ada) tanpa menahan logout lokal
     import('./lib/firebaseService')
       .then(({ firebaseSignOut }) => firebaseSignOut())
@@ -322,7 +369,7 @@ export default function App() {
   // ===========================================================================
   // 3. PANEL GURU (dilindungi kode akses, dibuka lewat sidebar)
   // ===========================================================================
-  if (currentView === 'panel-guru' && guruAccess) {
+  if (currentView === 'panel-guru' && guruAccess && isCurrentUserTeacher()) {
     return (
       <div className="app-layout app-layout-with-sidebar">
         <Sidebar

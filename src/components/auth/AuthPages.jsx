@@ -18,7 +18,6 @@ export default function AuthPages({ initialMode = 'login', onBackToHome, onAuthS
   const [loginId, setLoginId] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
-  const [googleTeacherCode, setGoogleTeacherCode] = useState('');
 
   const [studentName, setStudentName] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
@@ -81,11 +80,23 @@ export default function AuthPages({ initialMode = 'login', onBackToHome, onAuthS
         return;
       }
 
+      // Custom claim Firebase berasal dari ID token yang ditandatangani
+      // server — satu-satunya sinyal tepercaya untuk peran guru via Google.
+      let isTeacherClaim = false;
+      try {
+        const tokenResult = await result.user.getIdTokenResult(true);
+        isTeacherClaim = Boolean(
+          tokenResult.claims?.teacher === true || tokenResult.claims?.admin === true
+        );
+      } catch (claimErr) {
+        console.warn('[AuthPages] Gagal membaca custom claim Firebase:', claimErr);
+      }
+
       const local = loginWithGoogleProfile({
         name: result.user.displayName,
         email: result.user.email,
-        teacherCode: googleTeacherCode,
         uid: result.user.uid,
+        isTeacherClaim,
       });
 
       if (!local.success) {
@@ -344,17 +355,14 @@ export default function AuthPages({ initialMode = 'login', onBackToHome, onAuthS
                 </button>
 
                 <details className="auth-google-teacher">
-                  <summary>Instruktur? Verifikasi akun guru Google</summary>
-                  <label htmlFor="google-teacher-code">Kode Verifikasi Guru</label>
-                  <input
-                    id="google-teacher-code"
-                    type="text"
-                    placeholder="Isi hanya untuk akun guru baru"
-                    value={googleTeacherCode}
-                    onChange={(event) => setGoogleTeacherCode(event.target.value)}
-                    autoComplete="off"
-                  />
-                  <p>Tanpa kode, akun Google baru didaftarkan sebagai siswa.</p>
+                  <summary>Instruktur? Tentang akun guru Google</summary>
+                  <p>
+                    Peran guru tidak diberikan lewat kode yang diketik di sini.
+                    Akun Google mendapat peran guru bila email/UID-nya terdaftar
+                    sebagai pendidik atau memiliki custom claim <code>teacher</code>{' '}
+                    dari administrator Firebase. Jika tidak, akun didaftarkan
+                    sebagai siswa.
+                  </p>
                 </details>
 
                 <p className="auth-bottom-prompt">
@@ -456,6 +464,9 @@ export default function AuthPages({ initialMode = 'login', onBackToHome, onAuthS
                     <div className="auth-field">
                       <label htmlFor="tch-code">Kode Verifikasi Guru</label>
                       <input id="tch-code" type="text" placeholder={STANDARD_TEACHER_CODE} value={teacherCode} onChange={(event) => setTeacherCode(event.target.value)} required />
+                      <p className="auth-trust-note">
+                        Peran guru diberikan hanya untuk email pendidik yang disetujui admin; kode ini bukan satu-satunya syarat.
+                      </p>
                     </div>
                     <div className="auth-field">
                       <label htmlFor="tch-pwd">Password</label>

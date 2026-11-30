@@ -12,6 +12,8 @@
  *   (tanpa data rekaan; akun bawaan demo dikeluarkan).
  */
 
+import { isTrustedTeacherEmail, isTrustedTeacherIdentity } from '../lib/teacherTrust.js';
+
 const AUTH_USER_KEY = 'kimilab_auth_user';
 const REGISTERED_USERS_KEY = 'kimilab_registered_users';
 export const STANDARD_TEACHER_CODE = 'GURU-KIMILAB-2026';
@@ -24,9 +26,18 @@ const VALID_TEACHER_CODES = [
   'PENDIDIK-KIMIA',
 ];
 
+/**
+ * Validasi kode verifikasi pendidik (faktor kedua).
+ * PERHATIAN: kode ini TIDAK lagi menentukan peran — hanya identitas
+ * tepercaya (lihat teacherTrust.js) yang boleh menjadi guru. Kode hanya
+ * cocok persis dengan daftar yang ditetapkan admin, bukan sembarang teks
+ * 8+ karakter atau awalan 'GURU-'.
+ * @param {string} code
+ * @returns {boolean}
+ */
 const isValidTeacherCode = (code) => {
   const cleanCode = (code || '').trim().toUpperCase();
-  return VALID_TEACHER_CODES.includes(cleanCode) || cleanCode.startsWith('GURU-') || cleanCode.length >= 8;
+  return VALID_TEACHER_CODES.includes(cleanCode);
 };
 
 // Akun demonstrasi awal
@@ -165,12 +176,17 @@ export const loginUser = ({ identifier, password, rememberMe = true }) => {
     };
   }
 
+  // Peran guru divalidasi ulang dari email tepercaya — bukan dari field
+  // `role` di localStorage yang bisa disunting oleh pengguna.
+  const resolvedRole =
+    found.role === 'guru' && isTrustedTeacherEmail(found.email) ? 'guru' : 'siswa';
+
   const activeUser = {
     name: found.name,
     username: found.username,
     email: found.email,
-    role: found.role || 'siswa',
-    kelas: found.kelas || (found.role === 'siswa' ? 'XI MIPA' : undefined),
+    role: resolvedRole,
+    kelas: found.kelas || (resolvedRole === 'siswa' ? 'XI MIPA' : undefined),
     sekolah: found.sekolah || 'SMA',
     loginAt: new Date().toISOString(),
   };
@@ -264,10 +280,20 @@ export const registerTeacher = ({ name, email, username, password, sekolah, kode
     return { success: false, message: 'Kata sandi minimal 6 karakter demi keamanan akun.' };
   }
 
-  // Validasi kode verifikasi pendidik
-  const isCodeValid = isValidTeacherCode(cleanCode);
+  // PERAN GURU TIDAK BERASAL DARI KODE YANG DIKETIK DI KLIEN.
+  // Email harus termasuk daftar pendidik tepercaya yang ditetapkan admin
+  // (lihat lib/teacherTrust.js).
+  if (!isTrustedTeacherEmail(cleanEmail)) {
+    return {
+      success: false,
+      message:
+        'Registrasi guru hanya tersedia untuk email pendidik yang telah disetujui admin KimiLab.',
+    };
+  }
 
-  if (!isCodeValid) {
+  // Kode verifikasi tetap dipakai sebagai faktor kedua, tetapi tidak pernah
+  // menjadi satu-satunya syarat pemberian peran guru.
+  if (!isValidTeacherCode(cleanCode)) {
     return {
       success: false,
       message: `Kode verifikasi guru tidak valid. Gunakan kode standar: ${STANDARD_TEACHER_CODE}`,
@@ -398,50 +424,57 @@ export const logoutUser = () => {
 /**
  * Login / registrasi akun lokal untuk penyedia Google.
  * - Jika email sudah terdaftar: peran diambil dari akun tersebut.
- * - Jika belum: default siswa; kode verifikasi guru yang valid mendaftarkan sebagai guru.
+ * - Jika belum: default siswa; peran guru HANYA bila identitasnya tepercaya
+ *   (custom claim Firebase, UID terdaftar, atau email pendidik disetujui).
  * - `uid` (Firebase Auth UID) disimpan di sesi aktif agar menjadi ownerId
  *   data lokal (lihat lib/ownerScope.js) dan pembanding sinkronisasi cloud.
- * @param {{ name?: string, email?: string, teacherCode?: string, uid?: string }} profile
+ * @param {{ name?: string, email?: string, uid?: string, isTeacherClaim?: boolean }} profile
  * @returns {{ success: boolean, user?: object, message: string }}
  */
-export const loginWithGoogleProfile = ({ name, email, teacherCode, uid }) => {
+export const loginWithGoogleProfile = ({ name, email, uid, isTeacherClaim }) => {
   const cleanEmail = (email || '').trim().toLowerCase();
   if (!cleanEmail) {
     return { success: false, message: 'Google tidak mengembalikan alamat email. Coba lagi.' };
   }
 
   const cleanUid = (uid || '').trim();
-  const cleanTeacherCode = (teacherCode || '').trim().toUpperCase();
   const emailDomain = cleanEmail.split('@')[1] || '';
   const users = getRegisteredUsers();
   const found = users.find((u) => u.email.toLowerCase() === cleanEmail);
 
   if (found) {
+    // Validasi ulang peran dari identitas tepercaya (custom claim / UID / email).
+    const trustedGuru =
+      found.role === 'guru' &&
+      isTrustedTeacherIdentity({
+        email: found.email,
+        uid: cleanUid || found.uid,
+        isTeacherClaim,
+      });
     const activeUser = {
       name: found.name,
       username: found.username,
       email: found.email,
-      role: found.role || 'siswa',
-      kelas: found.kelas || (found.role === 'siswa' ? 'XI MIPA' : undefined),
+      role: trustedGuru ? 'guru' : 'siswa',
+      kelas: found.kelas || (trustedGuru ? undefined : 'XI MIPA'),
       sekolah: found.sekolah || 'SMA',
       provider: found.provider || 'local',
       ...(cleanUid ? { uid: cleanUid } : {}),
+      ...(trustedGuru && isTeacherClaim ? { teacherClaimVerified: true } : {}),
       loginAt: new Date().toISOString(),
     };
     setCurrentAuthUser(activeUser, true);
     return { success: true, user: activeUser, message: `Selamat datang kembali, ${activeUser.name}!` };
   }
 
-  let targetRole = 'siswa';
-  if (cleanTeacherCode) {
-    if (!isValidTeacherCode(cleanTeacherCode)) {
-      return {
-        success: false,
-        message: `Kode verifikasi guru tidak valid. Gunakan kode standar: ${STANDARD_TEACHER_CODE}`,
-      };
-    }
-    targetRole = 'guru';
-  }
+  // Peran guru TIDAK pernah diberikan dari kode yang diketik pengguna.
+  // Hanya custom claim Firebase / UID / email yang disetujui admin.
+  const trustedGuru = isTrustedTeacherIdentity({
+    email: cleanEmail,
+    uid: cleanUid,
+    isTeacherClaim,
+  });
+  const targetRole = trustedGuru ? 'guru' : 'siswa';
 
   const displayName = (name || '').trim() || cleanEmail.split('@')[0];
   let username = cleanEmail.split('@')[0];
@@ -457,7 +490,6 @@ export const loginWithGoogleProfile = ({ name, email, teacherCode, uid }) => {
     role: targetRole,
     kelas: targetRole === 'siswa' ? 'XI MIPA 1' : undefined,
     sekolah: emailDomain ? emailDomain : 'SMA',
-    kodeVerifikasi: targetRole === 'guru' ? cleanTeacherCode : undefined,
     provider: 'google',
     createdAt: new Date().toISOString(),
   };
@@ -473,6 +505,7 @@ export const loginWithGoogleProfile = ({ name, email, teacherCode, uid }) => {
     sekolah: newAccount.sekolah,
     provider: 'google',
     ...(cleanUid ? { uid: cleanUid } : {}),
+    ...(trustedGuru && isTeacherClaim ? { teacherClaimVerified: true } : {}),
     loginAt: new Date().toISOString(),
   };
   setCurrentAuthUser(activeUser, true);
@@ -481,6 +514,22 @@ export const loginWithGoogleProfile = ({ name, email, teacherCode, uid }) => {
     user: activeUser,
     message: `Akun ${targetRole === 'guru' ? 'Guru' : 'Siswa'} Google terdaftar: ${activeUser.name}`,
   };
+};
+
+/**
+ * Cek ulang peran guru dari sumber tepercaya saat ini.
+ * Dipakai setiap kali Panel Guru akan dibuka/unlock, sehingga peran tidak
+ * bisa dipalsukan hanya dengan menyunting `role` di localStorage.
+ * @returns {boolean}
+ */
+export const isCurrentUserTeacher = () => {
+  const user = getCurrentAuthUser();
+  if (!user || user.role !== 'guru') return false;
+
+  // Custom claim sudah diverifikasi dari ID token Firebase saat login.
+  if (user.teacherClaimVerified === true) return true;
+
+  return isTrustedTeacherIdentity({ email: user.email, uid: user.uid });
 };
 
 /**
