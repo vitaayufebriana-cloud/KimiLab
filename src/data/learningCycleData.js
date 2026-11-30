@@ -821,16 +821,16 @@ export const elaborateData = {
       'Industri tahu rumahan di Desa Sukamaju memproduksi rata-rata 5.000 liter limbah cair (whey tahu) setiap harinya. Limbah cair ini dihasilkan dari proses penggumpalan protein sari kedelai menggunakan bibit asam (asam asetat). Karena tidak memiliki instalasi pengolahan air limbah (IPAL), cairan sisa langsung dibuang ke Sungai Melati.',
     characteristics: [
       { param: 'Debit Limbah Harian', value: '5.000 Liter / hari' },
-      { param: 'Derajat Keasaman (pH)', value: 'pH = 4,00 (Asam Kuat/Sedang)' },
+      { param: 'Derajat Keasaman (pH)', value: 'pH = 4,00 (larutan bersifat asam)' },
       { param: 'Konsentrasi Ion H⁺ Terlarut', value: '[H⁺] = 1,0 × 10⁻⁴ M' },
       { param: 'Suhu Limbah', value: '38 °C – 42 °C (Hangat)' },
       { param: 'BOD / COD', value: 'Sangat Tinggi (Organik Terfermentasi)' },
       { param: 'Baku Mutu Lingkungan (Permen LHK)', value: 'Wajib berada pada pH 6,0 – 9,0 sebelum dibuang' },
     ],
     ecologicalImpact:
-      'pH 4,00 menyebabkan air Sungai Melati mengalami penurunan drastis kualitas air. Ikan mati lemas, cangkang moluska melarut, dan aktivitas bakteri anaerob menimbulkan bau busuk menyengat yang dikeluhkan warga sekitar.',
+      'pH 4,00 menyebabkan air Sungai Melati mengalami penurunan drastis kualitas air. Ikan mati lemas, cangkang moluska melarut, dan aktivitas bakteri anaerob menimbulkan bau busuk menyengat yang dikeluhkan warga sekitar. Catatan: nilai pH 4,00 menyatakan larutan bersifat asam (konsentrasi ion H⁺ bebas tinggi), bukan kekuatan asam; kekuatan asam (kuat/lemah) ditentukan oleh tetapan ionisasi Ka (derajat ionisasi), bukan oleh pH.',
     neutralizingReagent: {
-      name: 'Kalsium Hidroksida / Kapur Tohor [Ca(OH)₂]',
+      name: 'Kalsium Hidroksida / Kapur Padam [Ca(OH)₂]',
       formula: 'Ca(OH)₂',
       valence: 2,
       mr: 74,
@@ -856,9 +856,9 @@ export const elaborateData = {
       number: 2,
       title: 'Kalkulasi Stoikiometri Netralisasi Kimia',
       prompt:
-        'Hitunglah massa kapur tohor Ca(OH)₂ murni (Mr = 74 g/mol, valensi b = 2) yang secara teoretis dibutuhkan untuk menetralkan 5.000 liter limbah cair tahu (pH = 4,00) hingga mencapai pH netral 7,00 (asumsikan seluruh keasaman disebabkan ion H⁺ bebas)!',
+        'Hitunglah massa kapur padam Ca(OH)₂ murni (Mr = 74 g/mol, valensi b = 2) yang secara teoretis dibutuhkan untuk menetralkan 5.000 liter limbah cair tahu (pH = 4,00) hingga mencapai pH netral 7,00 (asumsikan seluruh keasaman disebabkan ion H⁺ bebas)!',
       stepGuide:
-        'Langkah perhitungan:\n1. Hitung mol H⁺ dalam 5.000 L: n(H⁺) = V × [H⁺] = 5.000 L × 10⁻⁴ mol/L = 0,5 mol H⁺.\n2. Reaksi: 2H⁺ + Ca(OH)₂ → Ca²⁺ + 2H₂O. Maka mol Ca(OH)₂ = 0,5 / 2 = 0,25 mol.\n3. Massa Ca(OH)₂ = mol × Mr = 0,25 mol × 74 g/mol = 18,5 gram.\n(Catatan: Pada kondisi riil dengan kapasitas penyangga asam organik, dibutuhkan dosis berlebih sekitar 0,5–1 kg kapur per m³ limbah).',
+        'Langkah perhitungan:\n1. Hitung mol H⁺ dalam 5.000 L: n(H⁺) = V × [H⁺] = 5.000 L × 10⁻⁴ mol/L = 0,5 mol H⁺.\n2. Reaksi: 2H⁺ + Ca(OH)₂ → Ca²⁺ + 2H₂O. Maka mol Ca(OH)₂ = 0,5 / 2 = 0,25 mol.\n3. Massa Ca(OH)₂ = mol × Mr = 0,25 mol × 74 g/mol = 18,5 gram.\n(Asumsi perhitungan: Ca(OH)₂ murni (kemurnian 100%), seluruh keasaman disebabkan ion H⁺ bebas, aktivitas/suhu diabaikan. Hasil 18,5 g adalah kebutuhan teoretis minimum berdasarkan asumsi tersebut, bukan dosis nyata untuk pengolahan limbah tahu; pada kondisi riil dengan kapasitas penyangga asam organik dan kemurnian teknis (≈80%) dibutuhkan dosis yang jauh lebih besar).',
     },
     {
       id: 'hots-q3',

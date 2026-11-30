@@ -9,7 +9,7 @@ import ResetStageButton from './ResetStageButton';
  * Aktivitas Siswa:
  * 1. Membaca studi kasus kontekstual & parameter kimia limbah tahu
  * 2. Menganalisis dampak ekologis kelebihan ion H⁺ terhadap biota sungai
- * 3. Menghitung kebutuhan stoikiometri zat penetral basa Ca(OH)₂ (kapur tohor)
+ * 3. Menghitung kebutuhan stoikiometri zat penetral basa Ca(OH)₂ (kapur padam)
  * 4. Merancang konsep sistem IPAL mini sederhana 3 tahap
  * 5. Menuliskan argumentasi ilmiah pada kolom jawaban siswa yang tersimpan di localStorage
  * 
