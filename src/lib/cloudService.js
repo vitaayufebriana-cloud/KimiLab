@@ -15,6 +15,7 @@
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, waitForAuthUser, isFirebaseConfigured, FIREBASE_NOT_CONFIGURED_MESSAGE } from './firebaseService';
 import { payloadOf } from './attemptContract';
+import { getCurrentAuthUser } from '../utils/authHelper';
 
 export class NotSignedInError extends Error {
   constructor() {
@@ -41,10 +42,22 @@ export async function saveAttempt(attempt) {
   }
 
   const attemptId = attempt?.attemptId || crypto.randomUUID();
+
+  // Profil siswa ikut tersimpan agar panel guru di perangkat lain bisa
+  // menampilkan identitas siswa tanpa bergantung pada localStorage.
+  const localUser = getCurrentAuthUser();
+  const studentProfile = {
+    studentName: localUser?.name || user.displayName || '',
+    studentEmail: localUser?.email || user.email || '',
+    studentClass: localUser?.kelas || '',
+    studentSchool: localUser?.sekolah || '',
+  };
+
   const payload = {
     userId: user.uid,
     attemptId,
     ...JSON.parse(payloadOf(attempt || {})),
+    ...studentProfile,
     createdAt: serverTimestamp(),
   };
 

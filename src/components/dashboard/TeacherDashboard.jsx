@@ -1,17 +1,23 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getTeacherStudentList } from '../../utils/authHelper';
+import { quizAsamBasa } from '../../data/chemData';
 import './Dashboard.css';
 
 /**
  * Dashboard Khusus Guru / Pendidik Kimia (Teacher Dashboard)
  * Menyajikan:
  * - Sapaan berdasarkan nama guru & identitas sekolah
- * - Informasi metrik agregat: jumlah siswa terdaftar, rata-rata skor kuis kelas, tingkat kelulusan KKM
+ * - Informasi metrik agregat: jumlah siswa, rata-rata skor kuis, tingkat kelulusan KKM
  * - Progress pembelajaran siswa dalam funnel 5E (Engage -> Explore -> Explain -> Elaborate -> Evaluate)
- * - Tabel data siswa terdaftar lengkap dengan status tahapan 5E dan hasil nilai kuis
+ * - Tabel data siswa lengkap dengan status tahapan 5E dan hasil nilai kuis
+ * - Rekap per butir soal (q1..q10) dari seluruh attempt di Firestore
  * - Filter pencarian siswa instan
  * - Tombol pratinjau modul pembelajaran 5E
- * 
+ *
+ * Data dibaca dari koleksi Firestore `attempts` (hanya guru tepercaya yang
+ * diizinkan oleh firestore.rules). Jika Firebase belum dikonfigurasi, panel
+ * jatuh ke daftar pendaftar lokal agar tidak kosong saat mode offline/local.
+ *
  * @param {{
  *   authUser: object,
  *   onPreview5EModule: (stageId?: string) => void,
@@ -23,17 +29,134 @@ export default function TeacherDashboard({
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClassFilter, setSelectedClassFilter] = useState('ALL');
+  const [attempts, setAttempts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [dataError, setDataError] = useState(null);
 
-  // Ambil data siswa (kohort kelas + siswa baru yang mendaftar lokal)
-  const students = useMemo(() => getTeacherStudentList(), []);
+  // Ambil hasil kuis dari Firestore. Rules membatasi pembacaan hanya untuk
+  // guru yang ditetapkan; siswa tidak bisa mengakses endpoint ini.
+  useEffect(() => {
+    let active = true;
+    // Firebase dimuat dinamis agar bundle awal tetap ringan (local-first).
+    import('../../lib/teacherService')
+      .then(({ fetchTeacherAttempts }) => fetchTeacherAttempts())
+      .then((rows) => {
+        if (!active) return;
+        setAttempts(Array.isArray(rows) ? rows : []);
+        setDataError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setAttempts([]);
+        setDataError(err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Daftar pendaftar lokal dipakai sebagai fallback (local-first).
+  const localStudents = useMemo(() => getTeacherStudentList(), []);
+
+  // Agregasi attempt per siswa: ambil attempt TERBARU untuk skor tampilan.
+  const students = useMemo(() => {
+    if (!attempts.length) return localStudents;
+
+    const latestByUser = new Map();
+    attempts.forEach((attempt) => {
+      const key = attempt.userId || attempt.attemptId;
+      const previous = latestByUser.get(key);
+      const currentTime = new Date(attempt.createdAt || attempt.endedAt || 0).getTime();
+      const previousTime = previous
+        ? new Date(previous.createdAt || previous.endedAt || 0).getTime()
+        : -1;
+      if (!previous || currentTime > previousTime) {
+        latestByUser.set(key, attempt);
+      }
+    });
+
+    return Array.from(latestByUser.values()).map((attempt) => {
+      const score =
+        typeof attempt.score === 'number' && Number.isFinite(attempt.score)
+          ? attempt.score
+          : null;
+      const activity = attempt.createdAt || attempt.endedAt;
+      const activityDate = activity ? new Date(activity) : null;
+      const lastActive =
+        activityDate && !Number.isNaN(activityDate.getTime())
+          ? `Aktif ${activityDate.toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}`
+          : '–';
+
+      return {
+        id: attempt.userId || attempt.attemptId,
+        name: attempt.studentName || 'Siswa Firebase',
+        username: attempt.studentEmail || attempt.userId || '',
+        email: attempt.studentEmail || '–',
+        kelas: attempt.studentClass || '–',
+        sekolah: attempt.studentSchool || '–',
+        stages: {
+          engage: false,
+          explore: false,
+          explain: false,
+          elaborate: false,
+          evaluate: true,
+        },
+        progressPercent: score,
+        quizScore: score,
+        status:
+          score !== null && score >= quizAsamBasa.passingScore
+            ? 'Lulus KKM — kuis tersinkron'
+            : 'Perlu review — kuis tersinkron',
+        lastActive,
+      };
+    });
+  }, [attempts, localStudents]);
+
+  // Rekap per butir soal dari seluruh attempt yang berhasil dibaca.
+  const questionRecap = useMemo(() => {
+    const stats = quizAsamBasa.questions.map((question) => ({
+      id: question.id,
+      number: question.number,
+      topic: question.topic,
+      correctAnswer: question.correctAnswer,
+      total: 0,
+      correct: 0,
+      wrong: 0,
+      blank: 0,
+    }));
+
+    attempts.forEach((attempt) => {
+      const answers = attempt.answers || {};
+      stats.forEach((stat) => {
+        stat.total += 1;
+        const answer = answers[stat.id];
+        if (!answer) stat.blank += 1;
+        else if (answer === stat.correctAnswer) stat.correct += 1;
+        else stat.wrong += 1;
+      });
+    });
+
+    return stats.map((stat) => ({
+      ...stat,
+      percentage:
+        stat.total > 0 ? Math.round((stat.correct / stat.total) * 100) : 0,
+    }));
+  }, [attempts]);
 
   // Filter siswa berdasarkan input pencarian dan kelas
   const filteredStudents = useMemo(() => {
     return students.filter((std) => {
       const matchSearch =
-        std.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        std.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        std.username.toLowerCase().includes(searchQuery.toLowerCase());
+        (std.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (std.email || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (std.username || '').toLowerCase().includes(searchQuery.toLowerCase());
       const matchClass =
         selectedClassFilter === 'ALL' || std.kelas === selectedClassFilter;
       return matchSearch && matchClass;
@@ -107,6 +230,32 @@ export default function TeacherDashboard({
           </button>
         </div>
       </section>
+
+      {loading && (
+        <p style={{ fontSize: '13px', color: 'var(--um-muted)', padding: '12px 2px' }}>
+          Memuat hasil kuis dari Firestore…
+        </p>
+      )}
+      {!loading && dataError && (
+        <p
+          style={{
+            fontSize: '13px',
+            color: 'var(--um-danger, #b42318)',
+            padding: '12px 2px',
+          }}
+          role="alert"
+        >
+          {dataError?.code === 'not-signed-in'
+            ? 'Masuk dengan Google agar panel guru bisa membaca hasil kuis yang tersinkron.'
+            : dataError?.message}
+        </p>
+      )}
+      {!loading && !dataError && attempts.length === 0 && (
+        <p style={{ fontSize: '13px', color: 'var(--um-muted)', padding: '12px 2px' }}>
+          Belum ada hasil kuis yang tersinkron ke Firestore. Siswa cukup login Google lalu
+          menyimpan akun; hasil kuis yang sudah dibekukan akan otomatis muncul di sini.
+        </p>
+      )}
 
       {/* 2. Kartu Metrik Kelas */}
       <section className="dash-stats-grid" aria-label="Statistik Kelas">
@@ -364,7 +513,53 @@ export default function TeacherDashboard({
           </table>
         </div>
       </section>
+
+      {/* 5. Rekap per butir soal */}
+      <section className="teacher-table-card" aria-label="Rekap Per Butir Soal">
+        <div className="table-toolbar">
+          <div className="section-title-wrap">
+            <h2 className="dash-section-title">Rekap Penguasaan Per Butir Soal</h2>
+            <p className="dash-section-desc">
+              Dihitung dari {attempts.length} attempt yang tersinkron di Firestore.
+            </p>
+          </div>
+        </div>
+
+        <div className="students-table-responsive">
+          <table className="students-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Topik</th>
+                <th>Kunci</th>
+                <th>Dijawab</th>
+                <th>Benar</th>
+                <th>Salah</th>
+                <th>Kosong</th>
+                <th>% Benar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {questionRecap.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.number}</td>
+                  <td>{item.topic}</td>
+                  <td><strong>{item.correctAnswer}</strong></td>
+                  <td>{item.total}</td>
+                  <td>{item.correct}</td>
+                  <td>{item.wrong}</td>
+                  <td>{item.blank}</td>
+                  <td>
+                    <span className={`score-badge ${item.percentage >= 70 ? 'score-high' : 'score-low'}`}>
+                      {item.percentage}%
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }
-
