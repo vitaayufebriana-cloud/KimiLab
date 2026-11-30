@@ -9,6 +9,9 @@ rules_version = '2';
  * Aturan:
  * - Hanya pengguna yang sudah login (request.auth != null) yang boleh akses.
  * - Siswa hanya boleh menulis/membaca dokumennya SENDIRI (userId == uid).
+ * - Guru yang ditetapkan di bawah (custom claim / email terverifikasi)
+ *   boleh membaca SELURUH attempt untuk keperluan rekap panel guru, tetapi
+ *   tetap TIDAK boleh menulis atau menghapus data siswa.
  * - Dokumen tidak boleh dihapus dari klien.
  *
  * Cara publish (pilih salah satu):
@@ -18,17 +21,41 @@ rules_version = '2';
  */
 service cloud.firestore {
   match /databases/{database}/documents {
+    /**
+     * Guru tepercaya: custom claim `teacher`/`admin` dari Firebase, ATAU
+     * email Google terverifikasi yang masuk dalam daftar pendidik.
+     * Daftar ini harus mengikuti TRUSTED_TEACHER_EMAILS di
+     * src/lib/teacherTrust.js — update keduanya saat menambah guru baru.
+     */
+    function isTrustedTeacher() {
+      return request.auth != null && (
+        request.auth.token.teacher == true ||
+        request.auth.token.admin == true ||
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email in [
+            'guru@kimilab.id',
+            'pendidik@kimilab.id'
+          ]
+        )
+      );
+    }
+
     match /attempts/{attemptId} {
       // Buat/ubah: hanya pemilik berdasarkan label userId di dokumen
       // + pengecekan pemilik dokumen lama (untuk update) agar user A tidak bisa update doc user B
       allow create, update: if request.auth != null
         && request.resource.data.userId == request.auth.uid
-        && (resource.data.userId == request.auth.uid || !resource.data.userId);
+        && (
+          resource == null || // create: dokumen lama belum ada
+          resource.data.userId == request.auth.uid // update: pemilik lama tetap sama
+        );
 
-      // Baca (get & query): hanya dokumen milik sendiri.
-      // Query wajib memuat where('userId', '==', <uid sendiri>).
+      // Baca (get & query): pemilik sendiri ATAU guru tepercaya.
+      // Siswa tetap wajib memuat where('userId', '==', uid sendiri).
+      // Guru boleh query seluruh koleksi attempts untuk rekap panel guru.
       allow get, list: if request.auth != null
-        && resource.data.userId == request.auth.uid;
+        && (resource.data.userId == request.auth.uid || isTrustedTeacher());
 
       // Tidak boleh dihapus dari klien
       allow delete: if false;
