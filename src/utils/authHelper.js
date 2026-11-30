@@ -399,15 +399,18 @@ export const logoutUser = () => {
  * Login / registrasi akun lokal untuk penyedia Google.
  * - Jika email sudah terdaftar: peran diambil dari akun tersebut.
  * - Jika belum: default siswa; kode verifikasi guru yang valid mendaftarkan sebagai guru.
- * @param {{ name?: string, email?: string, teacherCode?: string }} profile
+ * - `uid` (Firebase Auth UID) disimpan di sesi aktif agar menjadi ownerId
+ *   data lokal (lihat lib/ownerScope.js) dan pembanding sinkronisasi cloud.
+ * @param {{ name?: string, email?: string, teacherCode?: string, uid?: string }} profile
  * @returns {{ success: boolean, user?: object, message: string }}
  */
-export const loginWithGoogleProfile = ({ name, email, teacherCode }) => {
+export const loginWithGoogleProfile = ({ name, email, teacherCode, uid }) => {
   const cleanEmail = (email || '').trim().toLowerCase();
   if (!cleanEmail) {
     return { success: false, message: 'Google tidak mengembalikan alamat email. Coba lagi.' };
   }
 
+  const cleanUid = (uid || '').trim();
   const cleanTeacherCode = (teacherCode || '').trim().toUpperCase();
   const emailDomain = cleanEmail.split('@')[1] || '';
   const users = getRegisteredUsers();
@@ -422,6 +425,7 @@ export const loginWithGoogleProfile = ({ name, email, teacherCode }) => {
       kelas: found.kelas || (found.role === 'siswa' ? 'XI MIPA' : undefined),
       sekolah: found.sekolah || 'SMA',
       provider: found.provider || 'local',
+      ...(cleanUid ? { uid: cleanUid } : {}),
       loginAt: new Date().toISOString(),
     };
     setCurrentAuthUser(activeUser, true);
@@ -468,6 +472,7 @@ export const loginWithGoogleProfile = ({ name, email, teacherCode }) => {
     kelas: newAccount.kelas,
     sekolah: newAccount.sekolah,
     provider: 'google',
+    ...(cleanUid ? { uid: cleanUid } : {}),
     loginAt: new Date().toISOString(),
   };
   setCurrentAuthUser(activeUser, true);

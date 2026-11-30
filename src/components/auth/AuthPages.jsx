@@ -8,6 +8,7 @@ import {
   loginWithGoogleProfile,
   STANDARD_TEACHER_CODE,
 } from '../../utils/authHelper';
+import { claimLocalDataForGoogle } from '../../lib/ownerScope';
 import './AuthPages.css';
 
 export default function AuthPages({ initialMode = 'login', onBackToHome, onAuthSuccess }) {
@@ -84,12 +85,20 @@ export default function AuthPages({ initialMode = 'login', onBackToHome, onAuthS
         name: result.user.displayName,
         email: result.user.email,
         teacherCode: googleTeacherCode,
+        uid: result.user.uid,
       });
 
       if (!local.success) {
         await firebaseSignOut();
         setAlert({ type: 'error', message: local.message });
         return;
+      }
+
+      // Penautan otomatis: data akun lokal dengan email sama → UID Google
+      try {
+        claimLocalDataForGoogle(result.user.email, result.user.uid);
+      } catch (scopeErr) {
+        console.warn('[AuthPages] Gagal menautkan data akun lokal ke Google:', scopeErr);
       }
 
       setAlert({ type: 'success', message: local.message });

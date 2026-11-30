@@ -6,7 +6,11 @@
  * - Mendukung reset bersih via clearAllProgress / localStorage.clear().
  */
 
+import { scopedKey } from '../lib/ownerScope';
+
 const STORAGE_KEY = 'kimilab_user_progress';
+
+const progressKey = () => scopedKey(STORAGE_KEY);
 
 const DEFAULT_PROGRESS = {
   stoikiometri: 0,
@@ -17,7 +21,7 @@ const DEFAULT_PROGRESS = {
 export const getStoredProgress = () => {
   if (typeof window === 'undefined') return DEFAULT_PROGRESS;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(progressKey());
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw);
     return { ...DEFAULT_PROGRESS, ...parsed };
@@ -37,7 +41,7 @@ export const saveModuleProgress = (moduleId, percentage) => {
       [moduleId]: clamped,
       lastUpdated: new Date().toISOString(),
     };
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    window.localStorage.setItem(progressKey(), JSON.stringify(updated));
     // Trigger custom event for reactive sync across components
     window.dispatchEvent(new Event('kimilab_progress_updated'));
     return updated;
@@ -50,7 +54,7 @@ export const saveModuleProgress = (moduleId, percentage) => {
 export const clearStoredProgress = () => {
   if (typeof window === 'undefined') return DEFAULT_PROGRESS;
   try {
-    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(progressKey());
     window.dispatchEvent(new Event('kimilab_progress_updated'));
     return DEFAULT_PROGRESS;
   } catch (err) {

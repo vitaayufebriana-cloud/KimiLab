@@ -10,6 +10,8 @@
  * - Mendukung reset draf berkonfirmasi dan pemulihan otomatis saat halaman direfresh.
  */
 
+import { scopedKey } from './ownerScope';
+
 const QUIZ_STORAGE_PREFIX = 'kimilab_quiz_';
 
 /**
@@ -28,12 +30,13 @@ export const generateUUID = () => {
 };
 
 /**
- * Menghasilkan kunci localStorage berdasarkan ID modul
+ * Menghasilkan kunci localStorage berdasarkan ID modul, bernamespakan
+ * owner aktif agar draf/riwayat kuis tidak terbawa ke akun lain.
  * @param {string} moduleId
  * @returns {string}
  */
 export const getQuizStorageKey = (moduleId = 'asam-basa') =>
-  `${QUIZ_STORAGE_PREFIX}${moduleId}`;
+  scopedKey(`${QUIZ_STORAGE_PREFIX}${moduleId}`);
 
 /**
  * Membuat struktur draf sesi kuis baru (Local-First)

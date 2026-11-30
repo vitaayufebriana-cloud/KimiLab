@@ -511,6 +511,32 @@
   max-width: 430px;
 }
 
+/* Modal penautan data tamu (GuestDataLinkModal) */
+.guest-link-modal {
+  max-width: 460px;
+}
+
+.guest-link-body {
+  gap: 1rem;
+}
+
+.guest-link-desc {
+  font-size: 0.9rem;
+  color: var(--um-text-muted-strong);
+  line-height: 1.6;
+}
+
+.guest-link-checklist li {
+  color: var(--um-text-muted-strong);
+}
+
+.guest-link-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0 1.5rem 1.5rem;
+}
+
 .panel-guru-form {
   display: flex;
   flex-direction: column;

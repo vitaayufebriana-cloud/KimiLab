@@ -9,9 +9,13 @@
  */
 
 import { saveModuleProgress } from './storageHelper.js';
+import { scopedKey } from '../lib/ownerScope';
 
 const STORAGE_5E_KEY = 'kimilab_5e_progress';
 const STORAGE_OBSERVATION_KEY = 'kimilab_explore_observations';
+
+const key5E = () => scopedKey(STORAGE_5E_KEY);
+const keyObservations = () => scopedKey(STORAGE_OBSERVATION_KEY);
 
 /**
  * State Awal Progres 5E
@@ -54,10 +58,10 @@ export const createInitial5EProgress = () => ({
 export const get5EProgress = () => {
   if (typeof window === 'undefined') return createInitial5EProgress();
   try {
-    const raw = window.localStorage.getItem(STORAGE_5E_KEY);
+    const raw = window.localStorage.getItem(key5E());
     if (!raw) {
       const initial = createInitial5EProgress();
-      window.localStorage.setItem(STORAGE_5E_KEY, JSON.stringify(initial));
+      window.localStorage.setItem(key5E(), JSON.stringify(initial));
       return initial;
     }
     const parsed = JSON.parse(raw);
@@ -109,7 +113,7 @@ export const save5EStageProgress = (stageId, updates = {}) => {
       [stageId]: nextStageState,
     };
 
-    window.localStorage.setItem(STORAGE_5E_KEY, JSON.stringify(updated));
+    window.localStorage.setItem(key5E(), JSON.stringify(updated));
 
     // Sinkronisasi persentase ke modul 'asam-basa'
     const totalPercent = calculate5EPercentage(updated);
@@ -131,7 +135,7 @@ export const save5EStageProgress = (stageId, updates = {}) => {
 export const getExploreObservations = () => {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(STORAGE_OBSERVATION_KEY);
+    const raw = window.localStorage.getItem(keyObservations());
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -156,7 +160,7 @@ export const addExploreObservation = (observationRow) => {
       ...observationRow,
     };
     const updated = [newRow, ...current].slice(0, 20); // Batasi maks 20 riwayat pengamatan
-    window.localStorage.setItem(STORAGE_OBSERVATION_KEY, JSON.stringify(updated));
+    window.localStorage.setItem(keyObservations(), JSON.stringify(updated));
     window.dispatchEvent(new CustomEvent('kimilab_observations_updated', { detail: updated }));
     return updated;
   } catch (err) {
@@ -175,7 +179,7 @@ export const deleteExploreObservation = (rowId) => {
   try {
     const current = getExploreObservations();
     const updated = current.filter((r) => r.id !== rowId);
-    window.localStorage.setItem(STORAGE_OBSERVATION_KEY, JSON.stringify(updated));
+    window.localStorage.setItem(keyObservations(), JSON.stringify(updated));
     window.dispatchEvent(new CustomEvent('kimilab_observations_updated', { detail: updated }));
     return updated;
   } catch (err) {
@@ -190,7 +194,7 @@ export const deleteExploreObservation = (rowId) => {
 export const clearExploreObservations = () => {
   if (typeof window === 'undefined') return [];
   try {
-    window.localStorage.removeItem(STORAGE_OBSERVATION_KEY);
+    window.localStorage.removeItem(keyObservations());
     window.dispatchEvent(new CustomEvent('kimilab_observations_updated', { detail: [] }));
     return [];
   } catch (err) {
@@ -205,8 +209,8 @@ export const clearExploreObservations = () => {
 export const reset5EAllProgress = () => {
   if (typeof window === 'undefined') return createInitial5EProgress();
   try {
-    window.localStorage.removeItem(STORAGE_5E_KEY);
-    window.localStorage.removeItem(STORAGE_OBSERVATION_KEY);
+    window.localStorage.removeItem(key5E());
+    window.localStorage.removeItem(keyObservations());
     const initial = createInitial5EProgress();
     window.dispatchEvent(new CustomEvent('kimilab_5e_updated', { detail: initial }));
     saveModuleProgress('asam-basa', 0);

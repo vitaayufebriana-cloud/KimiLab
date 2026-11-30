@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { getPendingCount, syncPending } from '../lib/syncService';
 import { getQuizSession } from '../lib/localStore';
+import { getActiveOwnerId } from '../lib/ownerScope';
 
 const COLLAPSE_KEY = 'kimilab_sidebar_collapsed';
 
@@ -196,6 +197,10 @@ export default function Sidebar({
 
       if (result.reason === 'not-signed-in') {
         onNotify('Hasil kuis belum terkirim. Masuk dengan Google (tab Siswa/Guru) di halaman login.');
+      } else if (result.reason === 'not-linked') {
+        onNotify(
+          `⏳ ${result.pending} hasil kuis menunggu ditautkan ke akun ini. Masuk dengan Google agar bisa dikirim.`
+        );
       } else if (result.reason === 'empty') {
         onNotify('✅ Semua hasil kuis sudah tersinkron ke akun.');
       } else if (result.failed === 0) {
@@ -223,6 +228,17 @@ export default function Sidebar({
       }
 
       const { saveAttempt } = await import('../lib/cloudService');
+      const { waitForAuthUser } = await import('../lib/firebaseService');
+
+      // Guard: hanya boleh menyimpan ke sesi Google yang cocok dengan owner aktif
+      const sessionUser = await waitForAuthUser();
+      if (!sessionUser || sessionUser.uid !== getActiveOwnerId()) {
+        onNotify(
+          'Masuk dengan Google agar hasil kuis ini bisa disimpan ke akun yang sama.'
+        );
+        return;
+      }
+
       await saveAttempt({
         attemptId: session.attemptId,
         moduleId: session.moduleId,

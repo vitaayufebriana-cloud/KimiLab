@@ -11,15 +11,17 @@
  */
 
 import { sameAttempt } from './attemptContract';
+import { getActiveOwnerId, PENDING_KEY, GUEST_OWNER } from './ownerScope';
 
-export const PENDING_KEY = 'kimilab_pending_attempts';
+export { PENDING_KEY };
+
 const MAX_PENDING = 50;
 
 /**
- * Membaca antrean attempt yang belum tersinkron.
+ * Membaca SELURUH antrean attempt (semua owner) dari localStorage.
  * @returns {Array<object>}
  */
-export const getPendingAttempts = () => {
+const readAllPending = () => {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(PENDING_KEY);
@@ -29,6 +31,19 @@ export const getPendingAttempts = () => {
     console.warn('[syncService] Gagal membaca antrean pending:', err);
     return [];
   }
+};
+
+/**
+ * Membaca antrean attempt yang belum tersinkron DAN milik owner aktif.
+ * Item milik akun lain tidak pernah ditampilkan/dikirim agar hasil kuis
+ * tidak terbawa ke akun lain (revisi #1).
+ * @returns {Array<object>}
+ */
+export const getPendingAttempts = () => {
+  const ownerId = getActiveOwnerId();
+  return readAllPending().filter(
+    (item) => (item?.ownerId || GUEST_OWNER) === ownerId
+  );
 };
 
 export const getPendingCount = () => getPendingAttempts().length;
@@ -51,26 +66,33 @@ const persistQueue = (list) => {
  */
 export const enqueuePendingAttempt = (attempt) => {
   if (typeof window === 'undefined' || !attempt) return [];
-  const list = getPendingAttempts();
+  const list = readAllPending();
+  const ownerId = getActiveOwnerId();
 
   const isDuplicate = list.some(
     (item) =>
       (item.attemptId && attempt.attemptId && item.attemptId === attempt.attemptId) ||
-      sameAttempt(item, attempt)
+      (sameAttempt(item, attempt) && (item.ownerId || GUEST_OWNER) === ownerId)
   );
   if (isDuplicate) return list;
 
-  const next = [...list, { ...attempt, queuedAt: new Date().toISOString() }].slice(-MAX_PENDING);
+  const next = [
+    ...list,
+    { ...attempt, ownerId, queuedAt: new Date().toISOString() },
+  ].slice(-MAX_PENDING);
   return persistQueue(next);
 };
 
 /**
- * Mengirim seluruh attempt pending ke Firestore.
+ * Mengirim attempt pending ke Firestore — HANYA milik akun yang sedang
+ * aktif & cocok dengan sesi Firebase (uid).
  * - Berhasil → attempt dihapus dari antrean.
  * - Gagal jaringan/lainnya → attempt tetap di antrean untuk percobaan berikutnya.
  * - Belum login Google → berhenti, antrean tidak diubah.
+ * - Ada item milik akun lain / belum ditautkan → tidak pernah dikirim
+ *   (reason 'not-linked'), agar hasil kuis tidak terbawa ke akun lain.
  *
- * @returns {Promise<{ synced: number, failed: number, pending: number, reason?: string, message?: string }>}
+ * @returns {Promise<{ synced: number, failed: number, pending: number, skipped?: number, reason?: string, message?: string }>}
  */
 export async function syncPending() {
   const queue = getPendingAttempts();
@@ -83,21 +105,41 @@ export async function syncPending() {
   }
 
   // Muat Firebase hanya saat dibutuhkan
-  let saveAttempt, NotSignedInError;
+  let saveAttempt, NotSignedInError, waitForAuthUser;
   try {
     ({ saveAttempt, NotSignedInError } = await import('./cloudService'));
+    ({ waitForAuthUser } = await import('./firebaseService'));
   } catch (err) {
     console.warn('[syncService] Gagal memuat modul cloud:', err);
     return { synced: 0, failed: 0, pending: queue.length, reason: 'module-error', message: err?.message };
   }
 
-  const remaining = [];
+  // Kunci keamanan: hanya item yang ownerId-nya cocok dengan sesi Firebase
+  // yang boleh dikirim. Sisanya (local:/guest/uid lain) tetap menunggu.
+  const sessionUser = await waitForAuthUser();
+  const sessionUid = sessionUser?.uid || null;
+  const activeOwner = getActiveOwnerId();
+
+  if (!sessionUid || activeOwner !== sessionUid) {
+    const reason = sessionUid ? 'not-linked' : 'not-signed-in';
+    window.dispatchEvent(
+      new CustomEvent('kimilab_sync_completed', {
+        detail: { synced: 0, failed: 0, pending: queue.length, reason },
+      })
+    );
+    return { synced: 0, failed: 0, pending: queue.length, reason };
+  }
+
+  const sendable = queue.filter((item) => item?.ownerId === sessionUid);
+  const deferred = queue.filter((item) => item?.ownerId !== sessionUid);
+
+  const remaining = [...deferred];
   let synced = 0;
   let failed = 0;
   let stoppedEarly = false;
 
-  for (let i = 0; i < queue.length; i += 1) {
-    const attempt = queue[i];
+  for (let i = 0; i < sendable.length; i += 1) {
+    const attempt = sendable[i];
     try {
       await saveAttempt(attempt);
       synced += 1;
@@ -107,7 +149,7 @@ export async function syncPending() {
 
       if (NotSignedInError && err instanceof NotSignedInError) {
         // Belum ada sesi Firebase — sisanya jangan dicoba, tetap antre
-        remaining.push(...queue.slice(i + 1));
+        remaining.push(...sendable.slice(i + 1));
         stoppedEarly = true;
         console.warn('[syncService] Sync dihentikan: belum login Google.');
         break;
@@ -117,9 +159,14 @@ export async function syncPending() {
   }
 
   persistQueue(remaining);
+  const reason = stoppedEarly
+    ? 'not-signed-in'
+    : deferred.length > 0
+      ? 'not-linked'
+      : 'done';
   window.dispatchEvent(
     new CustomEvent('kimilab_sync_completed', {
-      detail: { synced, failed, pending: remaining.length, reason: stoppedEarly ? 'not-signed-in' : 'done' },
+      detail: { synced, failed, pending: remaining.length, reason },
     })
   );
 
@@ -127,6 +174,7 @@ export async function syncPending() {
     synced,
     failed,
     pending: remaining.length,
-    reason: stoppedEarly ? 'not-signed-in' : 'done',
+    skipped: deferred.length,
+    reason,
   };
 }

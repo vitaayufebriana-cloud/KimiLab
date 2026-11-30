@@ -10,6 +10,14 @@ import {
   getCurrentAuthUser,
   logoutUser,
 } from './utils/authHelper';
+import {
+  getActiveOwnerId,
+  hasGuestData,
+  wasGuestLinkAsked,
+  markGuestLinkAsked,
+  claimGuestData,
+} from './lib/ownerScope';
+import GuestDataLinkModal from './components/common/GuestDataLinkModal';
 import './App.css';
 
 const DASHBOARD_HASHES = {
@@ -73,6 +81,18 @@ export default function App() {
   });
   const [panelGuruModalOpen, setPanelGuruModalOpen] = useState(false);
 
+  // Modal penautan data tamu (sekali per akun; lihat lib/ownerScope.js).
+  // Dihitung saat render & dari event auth — bukan dari dalam effect.
+  const shouldAskGuestLink = (user) =>
+    Boolean(user) && hasGuestData() && !wasGuestLinkAsked(getActiveOwnerId());
+  const [guestLinkOpen, setGuestLinkOpen] = useState(() =>
+    shouldAskGuestLink(getCurrentAuthUser())
+  );
+
+  // Tawarkan penautan data tamu (sekali per akun) — dipanggil dari handler
+  // event auth saat login/logout, bukan dari dalam effect.
+  const maybeAskGuestLink = (user) => setGuestLinkOpen(shouldAskGuestLink(user));
+
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => {
@@ -84,6 +104,7 @@ export default function App() {
     const handleAuthEvent = (e) => {
       const user = e.detail !== undefined ? e.detail : getCurrentAuthUser();
       setAuthUser(user);
+      maybeAskGuestLink(user);
       if (!user) {
         setCurrentView('auth');
         setAuthMode('login');
@@ -128,6 +149,22 @@ export default function App() {
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, []);
+
+  // Handler modal penautan data tamu
+  const handleGuestLinkConfirm = () => {
+    const linked = claimGuestData(getActiveOwnerId());
+    setGuestLinkOpen(false);
+    showToast(
+      linked
+        ? '🔗 Data belajar sebelumnya berhasil ditautkan ke akun Anda.'
+        : 'Data sudah sesuai akun Anda.'
+    );
+  };
+
+  const handleGuestLinkDismiss = () => {
+    markGuestLinkAsked(getActiveOwnerId());
+    setGuestLinkOpen(false);
+  };
 
   // Membuka Modal Kode Panel Guru (atau langsung ke panel bila sudah unlock)
   const handleOpenPanelGuru = useCallback(() => {
@@ -267,6 +304,12 @@ export default function App() {
           onSuccess={handlePanelGuruSuccess}
         />
 
+        <GuestDataLinkModal
+          isOpen={guestLinkOpen}
+          onConfirm={handleGuestLinkConfirm}
+          onDismiss={handleGuestLinkDismiss}
+        />
+
         {toastMessage && (
           <div className="toast-notification" role="status" aria-live="polite">
             <span>{toastMessage}</span>
@@ -319,6 +362,12 @@ export default function App() {
           onSuccess={handlePanelGuruSuccess}
         />
 
+        <GuestDataLinkModal
+          isOpen={guestLinkOpen}
+          onConfirm={handleGuestLinkConfirm}
+          onDismiss={handleGuestLinkDismiss}
+        />
+
         {toastMessage && (
           <div className="toast-notification" role="status" aria-live="polite">
             <span>{toastMessage}</span>
@@ -364,6 +413,12 @@ export default function App() {
         isOpen={panelGuruModalOpen}
         onClose={() => setPanelGuruModalOpen(false)}
         onSuccess={handlePanelGuruSuccess}
+      />
+
+      <GuestDataLinkModal
+        isOpen={guestLinkOpen}
+        onConfirm={handleGuestLinkConfirm}
+        onDismiss={handleGuestLinkDismiss}
       />
 
       {/* Toast Notification */}
