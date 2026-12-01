@@ -110,7 +110,7 @@ export default function IntroductionPage({ authUser = null, onStartLearning, onO
           <ul className="intro-trust-row" aria-label="Ciri utama KimiLab">
             <li><span aria-hidden="true">🔄</span> Learning Cycle 5E</li>
             <li><span aria-hidden="true">🎯</span> Evaluasi Analitis C4–C5</li>
-            <li><span aria-hidden="true">💾</span> Local-First, Tanpa Wajib Daftar</li>
+            <li><span aria-hidden="true">💾</span> Progres Tersimpan di Perangkat Anda</li>
           </ul>
         </div>
       </section>
@@ -153,11 +153,11 @@ export default function IntroductionPage({ authUser = null, onStartLearning, onO
 
             <div className="intro-about-card">
               <div className="intro-about-icon icon-emerald" aria-hidden="true">💾</div>
-              <h3>Local-First &amp; Privat</h3>
+              <h3>Progres Tersimpan di Perangkat</h3>
               <p>
-                Progres belajar tersimpan otomatis di browser Anda. Tidak wajib daftar untuk
-                mulai belajar; sinkronisasi hasil ke akun hanya opsional lewat masuk dengan
-                Google.
+                Progres belajar Anda disimpan di browser perangkat Anda.
+                Masuk dengan Google agar hasil kuis dan riwayat tersedia
+                untuk akun Anda.
               </p>
             </div>
 
