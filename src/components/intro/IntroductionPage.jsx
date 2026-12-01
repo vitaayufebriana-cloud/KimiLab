@@ -107,11 +107,6 @@ export default function IntroductionPage({ authUser = null, onStartLearning, onO
             )}
           </div>
 
-          <ul className="intro-trust-row" aria-label="Ciri utama KimiLab">
-            <li><span aria-hidden="true">🔄</span> Learning Cycle 5E</li>
-            <li><span aria-hidden="true">🎯</span> Evaluasi Analitis C4–C5</li>
-            <li><span aria-hidden="true">💾</span> Progres Tersimpan di Perangkat Anda</li>
-          </ul>
         </div>
       </section>
 
@@ -148,16 +143,6 @@ export default function IntroductionPage({ authUser = null, onStartLearning, onO
                 Uji larutan, amati perubahan warna indikator, dan pahami daya hantar
                 elektrolit lewat simulasi interaktif — belajar layaknya di lab sungguhan,
                 langsung dari perangkat Anda.
-              </p>
-            </div>
-
-            <div className="intro-about-card">
-              <div className="intro-about-icon icon-emerald" aria-hidden="true">💾</div>
-              <h3>Progres Tersimpan di Perangkat</h3>
-              <p>
-                Progres belajar Anda disimpan di browser perangkat Anda.
-                Masuk dengan Google agar hasil kuis dan riwayat tersedia
-                untuk akun Anda.
               </p>
             </div>
 
