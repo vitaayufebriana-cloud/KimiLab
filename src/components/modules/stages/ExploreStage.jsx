@@ -40,7 +40,6 @@ export default function ExploreStage({
   const [concentration, setConcentration] = useState(0.1);
   const [observations, setObservations] = useState(() => getExploreObservations());
   const [analysisAnswers, setAnalysisAnswers] = useState(savedData.analysisAnswers || {});
-  const [showAnalysisKey, setShowAnalysisKey] = useState(Boolean(savedData.completed));
 
   // Ambil larutan aktif
   const currentSolution = exploreSolutions.find((s) => s.id === selectedSolutionId) || exploreSolutions[0];
@@ -82,7 +81,6 @@ export default function ExploreStage({
   };
 
   const handleCompleteExplore = () => {
-    setShowAnalysisKey(true);
     onCompleteStage('explore', {
       completed: true,
       analysisAnswers,
@@ -133,7 +131,7 @@ export default function ExploreStage({
               <optgroup label="Asam Lemah">
                 <option value="ch3cooh">CH₃COOH - Asam Asetat / Cuka</option>
                 <option value="lemon">C₆H₈O₇ - Jus Lemon (Asam Sitrat)</option>
-                <option value="tofu-waste">Sampel Limbah Cair Pabrik Tahu (pH ≈ 4,2)</option>
+                <option value="tofu-waste">Sampel Limbah Cair Pabrik Tahu</option>
               </optgroup>
               <optgroup label="Netral">
                 <option value="h2o">H₂O - Air Murni Netral</option>
@@ -385,12 +383,6 @@ export default function ExploreStage({
               value={analysisAnswers[q.id] || ''}
               onChange={(e) => handleAnalysisChange(q.id, e.target.value)}
             />
-
-            {showAnalysisKey && (
-              <div className="pred-feedback-box" style={{ marginTop: '12px' }}>
-                <strong>🔍 Kunci Panduan Analisis:</strong> {q.guidance}
-              </div>
-            )}
           </div>
         ))}
 
@@ -411,7 +403,6 @@ export default function ExploreStage({
             stageId="explore"
             onReset={() => {
               setAnalysisAnswers({});
-              setShowAnalysisKey(false);
             }}
             onNotify={onNotify}
           />

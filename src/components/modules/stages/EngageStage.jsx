@@ -28,6 +28,8 @@ export default function EngageStage({
   const [submitted, setSubmitted] = useState(Boolean(savedData.completed));
 
   const handleSelectPrediction = (qId, optionKey) => {
+    // Lock: jawaban hanya boleh dipilih sekali per soal, tidak boleh diubah setelah terpilih
+    if (predictions[qId] !== undefined) return;
     setPredictions((prev) => ({
       ...prev,
       [qId]: optionKey,
@@ -119,7 +121,15 @@ export default function EngageStage({
               {/* Umpan balik ilmiah instan jika sudah dijawab */}
               {isChosen && (
                 <div className="pred-feedback-box" role="status">
-                  <strong>💡 Ulasan Konseptual:</strong> {q.explanation}
+                  {selectedKey === q.correctKey ? (
+                    <>
+                      <strong>✓ Benar!</strong> {q.explanation}
+                    </>
+                  ) : (
+                    <>
+                      <strong>✗ Jawaban kurang tepat.</strong> Jawaban benar: {q.correctKey}. {q.explanation}
+                    </>
+                  )}
                 </div>
               )}
             </div>

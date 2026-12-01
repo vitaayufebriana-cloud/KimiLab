@@ -77,7 +77,7 @@ export const engageData = {
       ],
       correctKey: 'B',
       explanation:
-        'Tepat! Meskipun konsentrasi molaritas keduanya sama (0,1 M), HCl merupakan asam kuat dengan derajat ionisasi α ≈ 1 sehingga melepaskan banyak ion H⁺ dan Cl⁻ pembawa muatan listrik. Sedangkan CH₃COOH adalah asam lemah dengan α ≪ 1 (hanya sekitar 1,3% molekul yang terionisasi).',
+        'Meskipun konsentrasi molaritas keduanya sama (0,1 M), HCl merupakan asam kuat dengan derajat ionisasi α ≈ 1 sehingga melepaskan banyak ion H⁺ dan Cl⁻ pembawa muatan listrik. Sedangkan CH₃COOH adalah asam lemah dengan α ≪ 1 (hanya sekitar 1,3% molekul yang terionisasi).',
     },
     {
       id: 'pred-2',
@@ -91,7 +91,7 @@ export const engageData = {
       ],
       correctKey: 'A',
       explanation:
-        'Tepat! Kurkumin dalam kunyit bertindak sebagai indikator asam-basa alami. Pada kondisi asam atau netral berwarna kuning jingga, sedangkan pada suasana basa (pH > 8,5) berubah menjadi merah kecokelatan.',
+        'Kurkumin dalam kunyit bertindak sebagai indikator asam-basa alami. Pada kondisi asam atau netral berwarna kuning jingga, sedangkan pada suasana basa (pH > 8,5) berubah menjadi merah kecokelatan.',
     },
     {
       id: 'pred-3',
@@ -105,7 +105,7 @@ export const engageData = {
       ],
       correctKey: 'B',
       explanation:
-        'Tepat! Skala pH adalah skala logaritmik berbasis 10 (pH = -log [H⁺]). Pengenceran 10 kali lipat menurunkan konsentrasi ion H⁺ dari 10⁻² M menjadi 10⁻³ M, sehingga pH naik 1 satuan dari 2 menjadi 3.',
+        'Skala pH adalah skala logaritmik berbasis 10 (pH = -log [H⁺]). Pengenceran 10 kali lipat menurunkan konsentrasi ion H⁺ dari 10⁻² M menjadi 10⁻³ M, sehingga pH naik 1 satuan dari 2 menjadi 3.',
     },
   ],
 };
@@ -193,7 +193,7 @@ export const exploreSolutions = [
     id: 'tofu-waste',
     name: 'Sampel Limbah Cair Pabrik Tahu',
     formula: 'Limbah Organik Asam',
-    type: 'Limbah Asam (pH ≈ 4,2)',
+    type: 'Limbah Asam Organik (Pabrik Tahu)',
     category: 'acid-weak',
     valence: 1,
     isStrong: false,
@@ -403,7 +403,7 @@ export const explainTopics = [
       question: 'Larutan dengan nilai pH = 4 memiliki konsentrasi ion hidrogen [H⁺] sebesar ….',
       options: ['1,0 × 10⁻⁴ M', '4,0 × 10⁻¹ M', '1,0 × 10⁻¹⁰ M', '4,0 × 10⁻¹⁴ M'],
       correct: 0,
-      feedback: 'Tepat! Karena pH = -log [H⁺], maka [H⁺] = 10^(-pH) = 10⁻⁴ M.',
+      feedback: 'Karena pH = -log [H⁺], maka [H⁺] = 10^(-pH) = 10⁻⁴ M.',
     },
   },
   {
@@ -440,7 +440,7 @@ export const explainTopics = [
         'Menyatakan bahwa semua zat bersifat asam',
       ],
       correct: 0,
-      feedback: 'Benar! Arrhenius hanya membatasi asam-basa pada pelarut air dan memerlukan gugus OH⁻ eksplisit.',
+      feedback: 'Arrhenius hanya membatasi asam-basa pada pelarut air dan memerlukan gugus OH⁻ eksplisit.',
     },
   },
   {
@@ -474,7 +474,7 @@ export const explainTopics = [
       question: 'Basa konjugasi dari ion hidrogen sulfat (HSO₄⁻) adalah ….',
       options: ['SO₄²⁻', 'H₂SO₄', 'H₃SO₄⁺', 'HSO₃⁻'],
       correct: 0,
-      feedback: 'Tepat! Basa konjugasi terbentuk jika asam melepas satu proton H⁺: HSO₄⁻ - H⁺ → SO₄²⁻.',
+      feedback: 'Basa konjugasi terbentuk jika asam melepas satu proton H⁺: HSO₄⁻ - H⁺ → SO₄²⁻.',
     },
   },
   {
@@ -506,7 +506,7 @@ export const explainTopics = [
       question: 'Senyawa berikut yang dapat bertindak sebagai asam Lewis tetapi TIDAK dapat bertindak sebagai asam Brønsted-Lowry adalah ….',
       options: ['BF₃', 'HCl', 'H₂SO₄', 'CH₃COOH'],
       correct: 0,
-      feedback: 'Tepat! BF₃ tidak memiliki proton H⁺ (bukan asam Brønsted), tetapi memiliki orbital kosong penerima pasangan elektron (asam Lewis).',
+      feedback: 'BF₃ tidak memiliki proton H⁺ (bukan asam Brønsted), tetapi memiliki orbital kosong penerima pasangan elektron (asam Lewis).',
     },
   },
   {
@@ -545,7 +545,7 @@ export const explainTopics = [
         'pH naik di atas 7 sehingga air menjadi basa',
       ],
       correct: 0,
-      feedback: 'Tepat! Kenaikan suhu menggeser reaksi endotermik ke kanan sehingga Kw naik, pH turun, tetapi tetap netral.',
+      feedback: 'Kenaikan suhu menggeser reaksi endotermik ke kanan sehingga Kw naik, pH turun, tetapi tetap netral.',
     },
   },
   {
@@ -580,7 +580,7 @@ export const explainTopics = [
       question: 'Jika larutan A memiliki pH = 2 dan larutan B memiliki pH = 5, perbandingan konsentrasi [H⁺] larutan A terhadap larutan B adalah ….',
       options: ['1000 kali lebih besar', '3 kali lebih besar', '100 kali lebih kecil', '10 kali lebih besar'],
       correct: 0,
-      feedback: 'Benar! Selisih pH = 5 - 2 = 3 satuan. Karena logaritmik, perbandingannya adalah 10³ = 1000 kali lipat.',
+      feedback: 'Selisih pH = 5 - 2 = 3 satuan. Karena logaritmik, perbandingannya adalah 10³ = 1000 kali lipat.',
     },
   },
   {
@@ -614,7 +614,7 @@ export const explainTopics = [
       question: 'Larutan Ba(OH)₂ memiliki konsentrasi 0,005 M. Nilai pH larutan tersebut adalah ….',
       options: ['12,00', '11,70', '2,00', '14,00'],
       correct: 0,
-      feedback: 'Tepat! Ba(OH)₂ memiliki valensi b = 2, sehingga [OH⁻] = 2 × 0,005 = 0,01 M, pOH = 2, dan pH = 14 - 2 = 12.',
+      feedback: 'Ba(OH)₂ memiliki valensi b = 2, sehingga [OH⁻] = 2 × 0,005 = 0,01 M, pOH = 2, dan pH = 14 - 2 = 12.',
     },
   },
   {
@@ -652,7 +652,7 @@ export const explainTopics = [
         'HX memiliki konsentrasi ion OH⁻ lebih banyak dibanding HY',
       ],
       correct: 0,
-      feedback: 'Tepat! Ka HX lebih besar (10⁻⁴ > 10⁻⁶), sehingga menghasilkan [H⁺] lebih besar dan pH lebih rendah.',
+      feedback: 'Ka HX lebih besar (10⁻⁴ > 10⁻⁶), sehingga menghasilkan [H⁺] lebih besar dan pH lebih rendah.',
     },
   },
   {
@@ -691,7 +691,7 @@ export const explainTopics = [
         'Nilai Ka berkurang secara linier',
       ],
       correct: 0,
-      feedback: 'Tepat! Derajat ionisasi bertambah saat pengenceran (Hukum Ostwald), sedangkan Ka adalah tetapan yang hanya berubah jika suhu berubah.',
+      feedback: 'Derajat ionisasi bertambah saat pengenceran (Hukum Ostwald), sedangkan Ka adalah tetapan yang hanya berubah jika suhu berubah.',
     },
   },
   {
@@ -725,7 +725,7 @@ export const explainTopics = [
       question: 'Indikator fenolftalein (PP) memiliki trayek pH 8,3 – 10,0. Jika diteteskan ke dalam larutan CH₃COOH 0,1 M (pH ≈ 2,9), warna larutan akan menjadi ….',
       options: ['Tak berwarna', 'Merah muda pekat', 'Kuning emas', 'Biru tua'],
       correct: 0,
-      feedback: 'Tepat! Pada pH 2,9 (berada di bawah 8,3), indikator fenolftalein berada dalam bentuk asamnya yang tak berwarna.',
+      feedback: 'Pada pH 2,9 (berada di bawah 8,3), indikator fenolftalein berada dalam bentuk asamnya yang tak berwarna.',
     },
   },
   {
@@ -764,7 +764,7 @@ export const explainTopics = [
         'H⁺(aq) + Cl⁻(aq) → HCl(g)',
       ],
       correct: 0,
-      feedback: 'Tepat! Ion K⁺ dan Cl⁻ adalah ion penonton, sehingga persamaan ion bersihnya adalah H⁺(aq) + OH⁻(aq) → H₂O(l).',
+      feedback: 'Ion K⁺ dan Cl⁻ adalah ion penonton, sehingga persamaan ion bersihnya adalah H⁺(aq) + OH⁻(aq) → H₂O(l).',
     },
   },
   {
@@ -802,7 +802,7 @@ export const explainTopics = [
         'Keduanya merupakan istilah yang persis sama tanpa perbedaan teknis',
       ],
       correct: 0,
-      feedback: 'Benar! Titik ekuivalen adalah kondisi teoretis kesetaraan mol, sedangkan titik akhir adalah pengamatan visual perubahan warna indikator.',
+      feedback: 'Titik ekuivalen adalah kondisi teoretis kesetaraan mol, sedangkan titik akhir adalah pengamatan visual perubahan warna indikator.',
     },
   },
 ];

@@ -40,6 +40,8 @@ export default function ExplainStage({
   };
 
   const handleCheckpointSelect = (topicId, optionIdx) => {
+    // Lock: jawaban checkpoint hanya boleh dipilih sekali per topik, tidak boleh diubah setelah terpilih
+    if (checkpointAnswers[topicId] !== undefined) return;
     setCheckpointAnswers((prev) => ({
       ...prev,
       [topicId]: optionIdx,
@@ -209,7 +211,15 @@ export default function ExplainStage({
 
               {checkpointAnswers[currentTopic.id] !== undefined && (
                 <div className="pred-feedback-box">
-                  <strong>Ulasan:</strong> {currentTopic.checkpoint.feedback}
+                  {selectedIdx === currentTopic.checkpoint.correct ? (
+                    <>
+                      <strong>✓ Benar!</strong> {currentTopic.checkpoint.feedback}
+                    </>
+                  ) : (
+                    <>
+                      <strong>✗ Jawaban kurang tepat.</strong> Jawaban benar: opsi {String.fromCharCode(65 + currentTopic.checkpoint.correct)}. {currentTopic.checkpoint.feedback}
+                    </>
+                  )}
                 </div>
               )}
             </div>
