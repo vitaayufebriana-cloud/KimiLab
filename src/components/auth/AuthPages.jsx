@@ -11,7 +11,7 @@ import {
 import { claimLocalDataForGoogle } from '../../lib/ownerScope';
 import './AuthPages.css';
 
-export default function AuthPages({ initialMode = 'login', onBackToHome, onAuthSuccess }) {
+export default function AuthPages({ initialMode = 'login', onBackToHome, onAuthSuccess, onGuestEnter }) {
   const [mode, setMode] = useState(initialMode);
   const [registerRole, setRegisterRole] = useState('siswa');
 
@@ -337,6 +337,16 @@ export default function AuthPages({ initialMode = 'login', onBackToHome, onAuthS
                 </div>
 
                 <button type="submit" className="auth-primary-btn">Masuk</button>
+
+                {onGuestEnter && (
+                  <button
+                    type="button"
+                    className="auth-text-link auth-guest-link"
+                    onClick={onGuestEnter}
+                  >
+                    Masuk sebagai Tamu
+                  </button>
+                )}
 
                 <button type="button" className="auth-text-link auth-forgot-link" onClick={() => switchMode('forgot')}>
                   Lupa Sandi?

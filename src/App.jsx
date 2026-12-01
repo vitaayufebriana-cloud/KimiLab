@@ -68,11 +68,12 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState('');
   const [authUser, setAuthUser] = useState(() => getCurrentAuthUser());
 
-  // Halaman pertama: Jika belum login, WAJIB menampilkan 'auth' terlebih dahulu!
+  // Halaman pertama: tanpa login tetap bisa buka beranda (mode tamu).
+  // Data tamu disimpan di namespace 'guest' lewat lib/ownerScope.js.
   const [currentView, setCurrentView] = useState(() => {
     const active = getCurrentAuthUser();
     if (!active) {
-      return 'auth';
+      return 'home';
     }
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.toLowerCase();
@@ -169,7 +170,7 @@ export default function App() {
       } else if (hash.startsWith('#modul-5e')) {
         setCurrentView('module-5e');
       } else if (!hash || hash === '#hero' || hash === '#beranda') {
-        setCurrentView(getCurrentAuthUser() ? 'home' : 'auth');
+        setCurrentView('home');
       }
     };
     window.addEventListener('hashchange', handleHashChange);
@@ -256,8 +257,17 @@ export default function App() {
   // Navigasi Kembali ke Dashboard Utama
   const handleBackToHome = () => {
     setCurrentView('home');
-    replaceHash(getDashboardHash(authUser));
+    replaceHash(authUser ? getDashboardHash(authUser) : '#beranda');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Masuk sebagai Tamu: tidak menyimpan akun, data dipisahkan ke namespace 'guest'
+  // di lib/ownerScope.js (getActiveOwnerId mengembalikan 'guest' saat authUser null).
+  const handleGuestEnter = () => {
+    setCurrentView('home');
+    replaceHash('#beranda');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('👤 Beranda dalam mode tamu — progres belajar disimpan di perangkat Anda.');
   };
 
   // Callback saat Login / Registrasi Berhasil
@@ -297,16 +307,18 @@ export default function App() {
   };
 
   // ===========================================================================
-  // 1. JIKA PENGGUNA BELUM LOGIN ATAU MEMBUKA AUTH: TAMPILKAN HALAMAN PERTAMA (AUTH)
+  // 1. JIKA MEMBUKA HALAMAN AUTH: TAMPILKAN HALAMAN AUTENTIKASI
+  // (Tanpa login tetap bisa buka beranda — lihat cabang return bawah ini.)
   // ===========================================================================
-  if (currentView === 'auth' || !authUser) {
+  if (currentView === 'auth') {
     return (
       <div className="app-layout">
         <AuthPages
           key={authMode}
           initialMode={authMode}
-          onBackToHome={authUser ? handleBackToHome : undefined}
+          onBackToHome={authUser ? handleBackToHome : handleGuestEnter}
           onAuthSuccess={handleAuthSuccess}
+          onGuestEnter={handleGuestEnter}
         />
 
         {/* Toast Notification */}
